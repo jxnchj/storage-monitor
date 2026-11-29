@@ -61,22 +61,22 @@
       },
       "model": "cyclical",
       "E0": {
-        "value": 204.47,
-        "prior": 180.0,
+        "value": 25.55875,
+        "prior": 22.5,
         "source": "yfinance FY27一致(137.9-396.1,n=20)",
         "grade": "B",
         "as_of": "2026-10-30",
         "value_set_on": "2026-07-09",
-        "refresh_note": "FQ1 复核：下季指引×4 = 224（+9.6%），值不变；8 拆 1 于 11-20 生效，per-share 待同步"
+        "refresh_note": "FQ1 复核：下季指引×4 = 224（+9.6%），值不变；11-20 起 1 拆 8，每股值已 ÷8 同步（拆股前 E0 204.47 / prior 180.0 / Em 5.0），判断不变；本条及 source 中的其他每股数字仍为拆股前口径"
       },
       "E0_cons": {
-        "value": 70.88,
-        "prior": 66.41,
-        "note": "FY26 实际 non-GAAP 稀释 EPS（保守口径；N6 由 FY26 一致替换为实际，同 N4 STX）",
+        "value": 8.86,
+        "prior": 8.30125,
+        "note": "FY26 实际 non-GAAP 稀释 EPS（保守口径；N6 由 FY26 一致替换为实际，同 N4 STX）；11-20 起 1 拆 8，已 ÷8 同步（拆股前 70.88 / prior 66.41）",
         "grade": "A",
         "as_of": "2026-08-05"
       },
-      "Em": 5.0,
+      "Em": 0.625,
       "N_S": 3,
       "gterm_S": 0.04
     },
