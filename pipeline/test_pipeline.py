@@ -106,10 +106,17 @@ class LastClosed(unittest.TestCase):
         trade = (1010.0, dt.datetime(2026, 11, 12, 16, 0, tzinfo=SEOUL))
         self.assertEqual(fd.last_closed(bars, trade, "KR", now), (1000.0, D(2026, 11, 11), "bar"))
 
-    def test_last_trade_before_close_is_rejected(self):
-        # 美股半日市 13:00 收盘：成交时间早于 16:00，不补，as-of 如实滞后
+    def test_half_day_last_trade_filled_on_later_day(self):
+        # 11-27 半日市 13:00 收盘，SNDK 拆股后 K 线全空：11-29（周日）运行时那天已过去，最后成交即收盘
+        bars = [(D(2026, 11, 19), 94.39), (D(2026, 11, 20), None), (D(2026, 11, 27), None)]
+        now = dt.datetime(2026, 11, 29, 18, 2, tzinfo=UTC)
+        trade = (85.36, dt.datetime(2026, 11, 27, 13, 0, tzinfo=NY))
+        self.assertEqual(fd.last_closed(bars, trade, "US", now), (85.36, D(2026, 11, 27), "last_trade"))
+
+    def test_same_day_last_trade_before_close_is_rejected(self):
+        # 当天的成交早于 16:00 不补：无交易所日历，分不清半日市收盘还是停牌
         bars = [(D(2026, 11, 25), 100.0), (D(2026, 11, 27), None)]
-        now = dt.datetime(2026, 11, 28, 1, 0, tzinfo=UTC)
+        now = dt.datetime(2026, 11, 27, 22, 0, tzinfo=UTC)  # 17:00 ET，已过结算时刻
         trade = (101.0, dt.datetime(2026, 11, 27, 13, 0, tzinfo=NY))
         self.assertEqual(fd.last_closed(bars, trade, "US", now), (100.0, D(2026, 11, 25), "bar"))
 
@@ -122,6 +129,67 @@ class LastClosed(unittest.TestCase):
     def test_no_data(self):
         now = dt.datetime(2026, 11, 7, 3, 0, tzinfo=UTC)
         self.assertIsNone(fd.last_closed([], None, "US", now)[0])
+
+
+class LagDetection(unittest.TestCase):
+    """回退到更早 K 线时不能静默：11-20 到 11-29，SNDK 一直写 11-19 的 94.39，as-of 看起来正常。"""
+    NOW = dt.datetime(2026, 11, 28, 17, 41, tzinfo=UTC)  # 11-28 17:41 UTC 实际运行时刻
+
+    def test_latest_session_counts_nan_rows(self):
+        bars = [(D(2026, 11, 19), 94.39), (D(2026, 11, 20), None), (D(2026, 11, 27), None)]
+        self.assertEqual(fd.latest_session(bars, None, "US", self.NOW), D(2026, 11, 27))
+
+    def test_latest_session_ignores_open_day(self):
+        bars = [(D(2026, 11, 5), 1.0), (D(2026, 11, 6), 2.0)]
+        now = dt.datetime(2026, 11, 6, 18, 11, tzinfo=UTC)  # 美股盘中
+        self.assertEqual(fd.latest_session(bars, None, "US", now), D(2026, 11, 5))
+
+    def test_own_nan_rows_flag_lag(self):
+        degraded = []
+        fd.flag_lagging({"SNDK": 94.39}, {"SNDK": "2026-11-19"}, {"SNDK": D(2026, 11, 27)}, degraded)
+        self.assertEqual([(d["src"], d["ticker"]) for d in degraded], [("yfinance.lag", "SNDK")])
+        self.assertIn("2026-11-27", degraded[0]["error"])
+
+    def test_missing_rows_caught_by_same_market_peer(self):
+        # SNDK 的 11-23 到 11-25 连空行都没有，只能靠同市场 MU 发现
+        degraded = []
+        quotes = {"SNDK": 94.39, "MU": 601.25, "000660.KS": 1.0}
+        asof = {"SNDK": "2026-11-19", "MU": "2026-11-25", "000660.KS": "2026-11-21"}
+        seen = {"SNDK": D(2026, 11, 20), "MU": D(2026, 11, 25), "000660.KS": D(2026, 11, 21)}
+        fd.flag_lagging(quotes, asof, seen, degraded)
+        self.assertEqual([d["ticker"] for d in degraded], ["SNDK"])  # 韩股不和美股比
+
+    def test_up_to_date_is_clean(self):
+        degraded = []
+        fd.flag_lagging({"MU": 1.0}, {"MU": "2026-11-27"}, {"MU": D(2026, 11, 27)}, degraded)
+        self.assertEqual(degraded, [])
+
+
+class SplitAdjust(unittest.TestCase):
+    """SNDK 11-20 起 1 拆 8：每股参数 ÷8 后，拆股后价格得到的读数应与拆股前价格、旧参数完全一致。"""
+
+    def test_readings_unchanged_by_split(self):
+        with open(os.path.join(fd.HERE, "params.json"), encoding="utf-8") as f:
+            params = json.load(f)
+        new = next(t for t in params["targets"] if t["id"] == "SNDK")
+        old = json.loads(json.dumps(new))
+        old["E0"]["value"], old["E0_cons"]["value"], old["Em"] = 204.47, 70.88, 5.0  # 拆股前
+        base = params["_meta"]["baseline_prices_20260601"]["SNDK"]
+        for got, before in ((new["E0"]["value"], 204.47), (new["E0_cons"]["value"], 70.88), (new["Em"], 5.0),
+                            (base, 1716.36)):
+            self.assertAlmostEqual(got * 8, before, places=9)
+        a = fd.compute_target(old, 85.36 * 8, "顶部钝化")
+        b = fd.compute_target(new, 85.36, "顶部钝化")
+        for va, vb in zip(a["views"], b["views"]):
+            for k in ("p_vc", "p_vm", "p_vs", "implied", "band", "a2", "boundary"):
+                self.assertEqual(va.get(k), vb.get(k), (va["view"], k))
+
+
+class Workflow(unittest.TestCase):
+    def test_install_prefers_wheels(self):
+        with open(os.path.join(fd.ROOT, ".github", "workflows", "update-data.yml"), encoding="utf-8") as f:
+            wf = f.read()
+        self.assertIn("pip install --prefer-binary -r pipeline/requirements.txt", wf)
 
 
 class FakePro:
@@ -294,6 +362,19 @@ class FetchLive(unittest.TestCase):
         self.assertEqual(sw["pe"], 80.0)
         self.assertEqual([(d["src"], d["ticker"]) for d in degraded],
                          [("tushare.daily", "301308.SZ"), ("tushare.daily", "688008.SH")])
+
+    def test_lagging_ticker_reaches_degraded(self):
+        def Ticker(tk):
+            obj = types.SimpleNamespace()
+            close = [10.0, None] if tk == "MU" else [10.0, 11.0]
+            obj.history = lambda **kw: pd.DataFrame(
+                {"Close": close},
+                index=pd.DatetimeIndex(["2020-01-02", "2020-01-03"]).tz_localize("America/New_York"))
+            obj.history_metadata = {}
+            return obj
+        (quotes, _, _, _, asof, _), degraded = self.run_live(yf=types.SimpleNamespace(Ticker=Ticker))
+        self.assertEqual((quotes["MU"], asof["MU"]), (10.0, "2020-01-02"))  # 价格照用、as-of 如实
+        self.assertEqual([(d["src"], d["ticker"]) for d in degraded], [("yfinance.lag", "MU")])
 
     def test_missing_token_is_degraded(self):
         (quotes, third, _, sw, *_), degraded = self.run_live(token=None)

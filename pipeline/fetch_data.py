@@ -69,7 +69,8 @@ def last_closed(bars, last_trade, market, now_utc):
     """返回最近一个已收盘交易日的 (价格, 日期, 来源)，取不到时价格为 None。
     bars：[(交易所本地日期, 收盘价|None)] 升序；last_trade：(价格, 带时区的成交时间) 或 None。
     Yahoo 当日 K 线盘中就有值，收盘后却常变空、数小时后才回填，所以结算前丢弃当日 K 线；
-    结算后若 K 线仍空，用法定收盘时刻之后的最后成交价补上当日。"""
+    结算后若 K 线仍空，用最后成交价补上当日：当日的成交须在法定收盘时刻之后；
+    已过去的交易日不看时刻，那天的最后成交就是收盘（半日市 13:00 收盘也能补上）。"""
     tz_name, close_t, settled_t = SESSIONS[market]
     tz = zoneinfo.ZoneInfo(tz_name)
     now = now_utc.astimezone(tz)
@@ -79,9 +80,23 @@ def last_closed(bars, last_trade, market, now_utc):
     price, day, src = (closed[-1][1], closed[-1][0], "bar") if closed else (None, None, None)
     if last_trade and last_trade[0]:
         local = last_trade[1].astimezone(tz)
-        if is_closed(local.date()) and local.time() >= close_t and (day is None or local.date() > day):
+        past_day = local.date() < now.date()
+        if is_closed(local.date()) and (past_day or local.time() >= close_t) and (day is None or local.date() > day):
             price, day, src = last_trade[0], local.date(), "last_trade"
     return price, day, src
+
+def latest_session(bars, last_trade, market, now_utc):
+    """数据里出现过的最近一个已收盘交易日，K 线收盘价为空的行也算。
+    用来发现“最近交易日没有收盘价、悄悄回退到更早 K 线”的情况（2026-11 SNDK 拆股后 K 线连续为空）。"""
+    tz_name, _, settled_t = SESSIONS[market]
+    now = now_utc.astimezone(zoneinfo.ZoneInfo(tz_name))
+    def is_closed(day):
+        return day < now.date() or (day == now.date() and now.time() >= settled_t)
+    days = [d for d, _ in bars if is_closed(d)]
+    if last_trade and last_trade[0]:
+        ld = last_trade[1].astimezone(now.tzinfo).date()
+        if is_closed(ld): days.append(ld)
+    return max(days) if days else None
 
 def yf_last_closed(yf, ticker, now_utc):
     tk = yf.Ticker(ticker)
@@ -90,7 +105,8 @@ def yf_last_closed(yf, ticker, now_utc):
     meta = tk.history_metadata or {}
     t, p = meta.get("regularMarketTime"), meta.get("regularMarketPrice")
     last_trade = (float(p), t.to_pydatetime()) if p and hasattr(t, "to_pydatetime") else None
-    return last_closed(bars, last_trade, market_of(ticker), now_utc)
+    m = market_of(ticker)
+    return last_closed(bars, last_trade, m, now_utc) + (latest_session(bars, last_trade, m, now_utc),)
 
 def note_failure(degraded, src, err, ticker=None):
     item = {"src": src, "error": str(err)[:200]}
@@ -142,21 +158,37 @@ def fetch_third_leg(pro, cn, now_utc, degraded):
             note_failure(degraded, "tushare.daily_basic", e, code)
     return third
 
+def flag_lagging(quotes, asof, seen, degraded):
+    """as-of 早于同市场最近交易日的标的记入 degraded（src=yfinance.lag）：价格照用、as-of 如实，
+    但页面横幅会提示，运行显示失败。最近交易日取自身数据和同市场其他标的中较晚者。"""
+    newest = {}
+    for tk, d in seen.items():
+        m = market_of(tk)
+        newest[m] = max(newest.get(m, d), d)
+    for tk in quotes:
+        if tk not in asof: continue
+        expected = max(filter(None, [seen.get(tk), newest.get(market_of(tk))]), default=None)
+        if expected and asof[tk] < str(expected):
+            note_failure(degraded, "yfinance.lag",
+                         f"最近交易日 {expected} 无收盘价，沿用 {asof[tk]} 收盘", tk)
+
 def fetch_live(params, degraded):
-    quotes, third, asof, quote_src = {}, {}, {}, {}
+    quotes, third, asof, quote_src, seen = {}, {}, {}, {}, {}
     now_utc = datetime.datetime.now(datetime.timezone.utc)
     yf_tickers = [t["src"]["ticker"] for t in params["targets"] if t["src"]["quote"] == "yf"] + ["^SOX"]
     try:
         import yfinance as yf
         for tk in yf_tickers:
             try:
-                P, day, src = yf_last_closed(yf, tk, now_utc)
+                P, day, src, last_seen = yf_last_closed(yf, tk, now_utc)
                 if P is None: raise ValueError("无已收盘 K 线")
                 quotes[tk], asof[tk], quote_src[tk] = P, str(day), src
+                if last_seen: seen[tk] = last_seen
             except Exception as e:
                 note_failure(degraded, "yfinance", e, tk)
     except Exception as e:
         note_failure(degraded, "yfinance", e)
+    flag_lagging(quotes, asof, seen, degraded)
     sox = {"value": quotes.pop("^SOX", None), "asof": asof.get("^SOX"), "quote_src": quote_src.get("^SOX")}
     sw = None
     try:
@@ -263,6 +295,8 @@ def main():
         row["asof"] = prev_rows[tk].get("asof", "") if stale else asof.get(tk, "")
         row["quote_src"] = "" if stale else quote_src.get(tk, "")
         if stale: row["flags"].insert(0, f"取数失败·沿用上期值(as-of {row['asof'] or '未知'})")
+        lag = next((d for d in degraded if d["src"] == "yfinance.lag" and d.get("ticker") == tk), None)
+        if lag: row["flags"].insert(0, f"行情滞后·{lag['error']}")
         if tk in third: row["third_leg"] = third[tk]
         prev_t = next((x for x in prev.get("targets", []) if x["id"] == t["id"]), None)
         if prev_t and prev_t["views"] and row["views"] and prev_t["views"][0]["band"] != row["views"][0]["band"]:
