@@ -174,7 +174,9 @@ class SplitAdjust(unittest.TestCase):
         new = next(t for t in params["targets"] if t["id"] == "SNDK")
         old = json.loads(json.dumps(new))
         old["E0"]["value"], old["E0_cons"]["value"], old["Em"] = 204.47, 70.88, 5.0  # 拆股前
-        for got, before in ((new["E0"]["value"], 204.47), (new["E0_cons"]["value"], 70.88), (new["Em"], 5.0)):
+        base = params["_meta"]["baseline_prices_20260601"]["SNDK"]
+        for got, before in ((new["E0"]["value"], 204.47), (new["E0_cons"]["value"], 70.88), (new["Em"], 5.0),
+                            (base, 1716.36)):
             self.assertAlmostEqual(got * 8, before, places=9)
         a = fd.compute_target(old, 85.36 * 8, "顶部钝化")
         b = fd.compute_target(new, 85.36, "顶部钝化")
