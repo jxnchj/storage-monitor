@@ -1,7 +1,15 @@
 {
- "generated_utc": "2026-12-03 11:51 UTC",
- "degraded": [],
- "stale_tickers": [],
+ "generated_utc": "2026-12-03 21:02 UTC",
+ "degraded": [
+  {
+   "src": "yfinance.lag",
+   "error": "行情源返回较早交易日 2026-11-19，保留已保存的 2026-12-02 收盘",
+   "ticker": "SNDK"
+  }
+ ],
+ "stale_tickers": [
+  "SNDK"
+ ],
  "temperature": {
   "sw_pe": 45.66,
   "sw_pb": 5.97,
@@ -348,11 +356,11 @@
    ],
    "e0_age_days": 34,
    "flags": [
+    "行情滞后·行情源返回较早交易日 2026-11-19，保留已保存的 2026-12-02 收盘",
     "FQ1 复核：下季指引×4 = 224（+9.6%），值不变；11-20 起 1 拆 8，每股值已 ÷8 同步（拆股前 E0 204.47 / prior 180.0 / Em 5.0），判断不变；本条及 source 中的其他每股数字仍为拆股前口径",
-    "带位迁移: 区间内（看持久性）→低估区",
     "P<V_M下沿参考·复核结构事实(非买入线)"
    ],
-   "stale": false,
+   "stale": true,
    "asof": "2026-12-02",
    "quote_src": "last_trade"
   },
@@ -413,7 +421,7 @@
    ],
    "stale": false,
    "asof": "2026-12-03",
-   "quote_src": "bar"
+   "quote_src": "last_trade"
   },
   {
    "id": "SSNLF",
@@ -472,7 +480,7 @@
    ],
    "stale": false,
    "asof": "2026-12-03",
-   "quote_src": "bar"
+   "quote_src": "last_trade"
   },
   {
    "id": "WDC",
