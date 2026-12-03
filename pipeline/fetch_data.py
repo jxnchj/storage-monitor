@@ -4,6 +4,7 @@
 - 纯程序、不经 LLM；判断层内容一律来自 data/judgment.json（本脚本只读不写）。
 - 降级不静默：取数失败写入 degraded；个股沿用上期值并打 stale；依赖失败源的聚合字段（basket、
   申万、SOX）置 null，不写旧值。工作流末步 --check-degraded 在有降级时让运行显示失败。
+- 个股收盘交易日不倒退：来价早于已保存的同股收盘价时，保留较新快照并明确标记。
 - 只记收盘：美/韩股的 P 与 SOX 取最近一个已收盘交易日，as-of 即该交易日，不取盘中价（见 last_closed）。
 - SEED_FILE 环境变量：离线模式（本地验证/首期种子），跳过网络取数。
 - 硬边界：输出均为描述性研究状态；词汇黑名单自检见 blacklist_check()。
@@ -269,6 +270,14 @@ def compute_target(t, P, industry_state):
     out["flags"] = (["E0超一季未复核·置信度降档"] if days > 92 else []) + ([t["E0"]["refresh_note"]] if t["E0"].get("refresh_note") else [])
     return out
 
+def is_older_close(incoming_day, saved_day):
+    """兼容交易所 ISO 日期和 Tushare 的 YYYYMMDD，无法比对时保留原取数行为。"""
+    try:
+        return datetime.date.fromisoformat(incoming_day) < datetime.date.fromisoformat(saved_day)
+    except (TypeError, ValueError):
+        return False
+
+
 def main():
     params = load_json(os.path.join(HERE, "params.json"))
     judgment = load_json(os.path.join(ROOT, "data", "judgment.json"), {})
@@ -285,18 +294,30 @@ def main():
     targets, stale_tickers = [], []
     for t in params["targets"]:
         tk = t["src"]["ticker"]
-        P, stale = quotes.get(tk), False
-        if P is None:
+        saved = prev_rows.get(tk, {})
+        saved_day, incoming_day = saved.get("asof"), asof.get(tk)
+        P = quotes.get(tk)
+        older = P is not None and saved.get("P") is not None and is_older_close(incoming_day, saved_day)
+        stale = P is None or older
+        if stale:
             stale_tickers.append(tk)
-            P, stale = prev_rows.get(tk, {}).get("P"), True
+            P = saved.get("P")
             if P is None: continue
         row = compute_target(t, P, industry_state)
         row["stale"] = stale
-        row["asof"] = prev_rows[tk].get("asof", "") if stale else asof.get(tk, "")
-        row["quote_src"] = "" if stale else quote_src.get(tk, "")
-        if stale: row["flags"].insert(0, f"取数失败·沿用上期值(as-of {row['asof'] or '未知'})")
+        row["asof"] = (saved_day or "") if stale else (incoming_day or "")
+        row["quote_src"] = saved.get("quote_src", "") if older else ("" if stale else quote_src.get(tk, ""))
         lag = next((d for d in degraded if d["src"] == "yfinance.lag" and d.get("ticker") == tk), None)
-        if lag: row["flags"].insert(0, f"行情滞后·{lag['error']}")
+        if older:
+            msg = f"行情源返回较早交易日 {incoming_day}，保留已保存的 {saved_day} 收盘"
+            if lag:
+                lag["error"] = msg  # 不再宣称使用了被拒绝的旧报价
+            else:
+                note_failure(degraded, "quote.regression", msg, tk)
+            row["flags"].insert(0, f"行情滞后·{msg}")
+        else:
+            if stale: row["flags"].insert(0, f"取数失败·沿用上期值(as-of {row['asof'] or '未知'})")
+            if lag: row["flags"].insert(0, f"行情滞后·{lag['error']}")
         if tk in third: row["third_leg"] = third[tk]
         prev_t = next((x for x in prev.get("targets", []) if x["id"] == t["id"]), None)
         if prev_t and prev_t["views"] and row["views"] and prev_t["views"][0]["band"] != row["views"][0]["band"]:
@@ -306,7 +327,7 @@ def main():
         targets.append(row)
     base = params["_meta"]["baseline_prices_20260601"]
     cn5 = ["301308.SZ", "688008.SH", "002409.SZ", "603986.SH", "688123.SH"]
-    basket_missing = [c for c in cn5 if c not in quotes]  # 缺一只就不算：旧值掺进等权均值看不出来
+    basket_missing = [c for c in cn5 if c not in quotes or c in stale_tickers]  # 缺一只就不算：旧值掺进等权均值看不出来
     basket = None if basket_missing else round(sum(quotes[c] / base[c] - 1 for c in cn5) / 5 * 100, 1)
     SOX_BASE_0602 = 13726.27
     if sox and sox.get("value"):
