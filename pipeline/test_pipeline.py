@@ -435,6 +435,72 @@ class MainDegradation(unittest.TestCase):
         self.assertEqual(out["temperature"]["basket_missing"], ["301308.SZ"])
         self.assertEqual(fd.check_degraded(), 1)
 
+    def run_with_quote(self, prior, ticker, incoming, lag=False):
+        with open(os.path.join(self.data, "latest.json"), "w", encoding="utf-8") as f:
+            json.dump(prior, f)
+
+        def fetch(params, degraded):
+            quotes, third, sox, sw, asof, src = fd.fetch_seed(self.seed, params)
+            quotes[ticker], asof[ticker], src[ticker] = incoming
+            if lag:
+                fd.note_failure(degraded, "yfinance.lag",
+                                f"最近交易日 2026-12-01 无收盘价，沿用 {incoming[1]} 收盘", ticker)
+            return quotes, third, sox, sw, asof, src
+
+        with mock.patch.dict(os.environ, {"SEED_FILE": ""}):
+            with mock.patch.object(fd, "fetch_live", side_effect=fetch):
+                fd.main()
+        with open(os.path.join(self.data, "latest.json"), encoding="utf-8") as f:
+            return json.load(f)
+
+    def sndk_snapshot_pair(self):
+        # 21fd0fb: Dec 1 close from last_trade; bc9ebda: old close from daily bar.
+        # Keep only the recorded fields needed to replay the two snapshots offline.
+        prior = self.run_main(self.seed)
+        row = next(t for t in prior["targets"] if t["ticker"] == "SNDK")
+        row.update(P=93.87, asof="2026-12-01", quote_src="last_trade", stale=False)
+        for view in row["views"]:
+            view["band"] = "in_range"
+        return prior, (94.3949966430664, "2026-11-19", "bar")
+
+    def test_real_sndk_backwards_bar_keeps_newer_close(self):
+        prior, rejected = self.sndk_snapshot_pair()
+        out = self.run_with_quote(prior, "SNDK", rejected, lag=True)
+        rows = {t["ticker"]: t for t in out["targets"]}
+        sndk = rows["SNDK"]
+        self.assertEqual((sndk["P"], sndk["asof"], sndk["quote_src"]),
+                         (93.87, "2026-12-01", "last_trade"))
+        self.assertEqual([v["p_vc"] for v in sndk["views"]], [1.00, 2.72])
+        self.assertTrue(sndk["stale"])
+        self.assertEqual(out["stale_tickers"], ["SNDK"])
+        self.assertIn("保留已保存的 2026-12-01 收盘", sndk["flags"][0])
+        self.assertFalse(any("带位迁移" in flag for flag in sndk["flags"]))
+        self.assertEqual(len(out["degraded"]), 1)
+        self.assertIn("保留已保存的 2026-12-01 收盘", out["degraded"][0]["error"])
+        self.assertEqual(rows["MU"]["P"], self.seed["quotes"]["MU"])
+        self.assertFalse(rows["MU"]["stale"])
+        self.assertEqual(fd.check_degraded(), 1)
+
+    def test_sndk_same_date_correction_then_newer_day(self):
+        prior, _ = self.sndk_snapshot_pair()
+        for price, date in [(93.88, "2026-12-01"), (88.00, "2026-12-02")]:
+            out = self.run_with_quote(prior, "SNDK", (price, date, "bar"))
+            row = next(t for t in out["targets"] if t["ticker"] == "SNDK")
+            self.assertEqual((row["P"], row["asof"], row["quote_src"]), (price, date, "bar"))
+            self.assertFalse(row["stale"])
+            self.assertEqual(out["degraded"], [])
+            prior = out
+
+    def test_rejected_cn_quote_does_not_enter_basket(self):
+        prior = self.run_main(self.seed)
+        ticker = "301308.SZ"
+        out = self.run_with_quote(prior, ticker, (1.00, "20260708", "bar"))
+        row = next(t for t in out["targets"] if t["ticker"] == ticker)
+        self.assertEqual((row["P"], row["asof"]), (self.seed["quotes"][ticker], "2026-07-09"))
+        self.assertEqual(out["degraded"][0]["src"], "quote.regression")
+        self.assertEqual(out["temperature"]["basket_missing"], [ticker])
+        self.assertIsNone(out["temperature"]["basket_vs_0601_pct"])
+
     def test_check_degraded_flags_source_failure(self):
         path = os.path.join(self.tmp.name, "d.json")
         with open(path, "w", encoding="utf-8") as f:
