@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-12 02:40 UTC",
+ "generated_utc": "2026-12-12 11:17 UTC",
  "degraded": [],
  "stale_tickers": [],
  "temperature": {
@@ -227,7 +227,7 @@
    "base_0601": 110.45
   },
   "sox": {
-   "value": 9167.837890625,
+   "value": 9167.83984375,
    "asof": "2026-12-11",
    "quote_src": "bar",
    "chg_vs_0602": -0.3321
