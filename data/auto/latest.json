@@ -1,33 +1,7 @@
 {
- "generated_utc": "2026-12-23 16:47 UTC",
- "degraded": [
-  {
-   "src": "quote.regression",
-   "error": "行情源返回较早交易日 2026-12-21，保留已保存的 2026-12-22 收盘",
-   "ticker": "MU"
-  },
-  {
-   "src": "quote.regression",
-   "error": "行情源返回较早交易日 2026-12-21，保留已保存的 2026-12-22 收盘",
-   "ticker": "SNDK"
-  },
-  {
-   "src": "quote.regression",
-   "error": "行情源返回较早交易日 2026-12-21，保留已保存的 2026-12-22 收盘",
-   "ticker": "WDC"
-  },
-  {
-   "src": "quote.regression",
-   "error": "行情源返回较早交易日 2026-12-21，保留已保存的 2026-12-22 收盘",
-   "ticker": "STX"
-  }
- ],
- "stale_tickers": [
-  "MU",
-  "SNDK",
-  "WDC",
-  "STX"
- ],
+ "generated_utc": "2026-12-24 01:38 UTC",
+ "degraded": [],
+ "stale_tickers": [],
  "temperature": {
   "sw_pe": 41.25,
   "sw_pb": 5.36,
@@ -253,10 +227,10 @@
    "base_0601": 110.45
   },
   "sox": {
-   "value": 10125.6201171875,
-   "asof": "2026-12-21",
+   "value": 9831.2646484375,
+   "asof": "2026-12-23",
    "quote_src": "bar",
-   "chg_vs_0602": -0.2623
+   "chg_vs_0602": -0.2838
   },
   "basket_vs_0601_pct": -47.6,
   "basket_missing": [],
@@ -269,7 +243,7 @@
    "archetype": "A",
    "currency": "USD",
    "ticker": "MU",
-   "P": 773.915,
+   "P": 771.03,
    "model": "cyclical",
    "e0_asof": "2026-10-01",
    "e0_note": "FQ4 复核：下季指引×4 = 152.6（+2.0%），值不变",
@@ -286,7 +260,7 @@
      "p_vc": 1.38,
      "p_vm": 0.65,
      "p_vs": 0.26,
-     "implied": "7.2y",
+     "implied": "7.1y",
      "band": "in_range",
      "band_label": "区间内（看持久性）",
      "a2": "中性观察",
@@ -302,8 +276,8 @@
      "V_M": 611.49,
      "V_S": 1480.22,
      "V_stress": 897.82,
-     "p_vc": 2.6,
-     "p_vm": 1.27,
+     "p_vc": 2.59,
+     "p_vm": 1.26,
      "p_vs": 0.52,
      "implied": "无界(市场把峰值当近永续)",
      "band": "in_range",
@@ -313,14 +287,13 @@
      "boundary": false
     }
    ],
-   "e0_age_days": 83,
+   "e0_age_days": 84,
    "flags": [
-    "行情滞后·行情源返回较早交易日 2026-12-21，保留已保存的 2026-12-22 收盘",
     "FQ4 复核：下季指引×4 = 152.6（+2.0%），值不变",
     "P<V_M下沿参考·复核结构事实(非买入线)"
    ],
-   "stale": true,
-   "asof": "2026-12-22",
+   "stale": false,
+   "asof": "2026-12-23",
    "quote_src": "last_trade"
   },
   {
@@ -329,7 +302,7 @@
    "archetype": "A",
    "currency": "USD",
    "ticker": "SNDK",
-   "P": 86.34,
+   "P": 87.315,
    "model": "cyclical",
    "e0_asof": "2026-10-30",
    "e0_note": "FQ1 复核：下季指引×4 = 224（+9.6%），值不变；11-20 起 1 拆 8，每股值已 ÷8 同步（拆股前 E0 204.47 / prior 180.0 / Em 5.0），判断不变；本条及 source 中的其他每股数字仍为拆股前口径",
@@ -343,10 +316,10 @@
      "V_M": 201.27,
      "V_S": 500.96,
      "V_stress": 303.86,
-     "p_vc": 0.92,
+     "p_vc": 0.93,
      "p_vm": 0.43,
      "p_vs": 0.17,
-     "implied": "4.0y",
+     "implied": "4.1y",
      "band": "under",
      "band_label": "低估区",
      "a2": "位置描述：P<V_C（非正向验证）",
@@ -362,10 +335,10 @@
      "V_M": 71.42,
      "V_S": 173.66,
      "V_stress": 105.33,
-     "p_vc": 2.5,
-     "p_vm": 1.21,
+     "p_vc": 2.53,
+     "p_vm": 1.22,
      "p_vs": 0.5,
-     "implied": "37.6y",
+     "implied": "39.9y",
      "band": "in_range",
      "band_label": "区间内（看持久性）",
      "a2": "中性观察",
@@ -373,14 +346,13 @@
      "boundary": false
     }
    ],
-   "e0_age_days": 54,
+   "e0_age_days": 55,
    "flags": [
-    "行情滞后·行情源返回较早交易日 2026-12-21，保留已保存的 2026-12-22 收盘",
     "FQ1 复核：下季指引×4 = 224（+9.6%），值不变；11-20 起 1 拆 8，每股值已 ÷8 同步（拆股前 E0 204.47 / prior 180.0 / Em 5.0），判断不变；本条及 source 中的其他每股数字仍为拆股前口径",
     "P<V_M下沿参考·复核结构事实(非买入线)"
    ],
-   "stale": true,
-   "asof": "2026-12-22",
+   "stale": false,
+   "asof": "2026-12-23",
    "quote_src": "last_trade"
   },
   {
@@ -433,14 +405,14 @@
      "boundary": false
     }
    ],
-   "e0_age_days": 54,
+   "e0_age_days": 55,
    "flags": [
     "3Q 复核：当年正常化 28.0–31.1 万（−0.3%~+10.6%），≤20% 值不变；股本 11-05 注销后约 7.05 亿",
     "P<V_M下沿参考·复核结构事实(非买入线)"
    ],
    "stale": false,
    "asof": "2026-12-23",
-   "quote_src": "last_trade"
+   "quote_src": "bar"
   },
   {
    "id": "SSNLF",
@@ -492,14 +464,14 @@
      "boundary": false
     }
    ],
-   "e0_age_days": 54,
+   "e0_age_days": 55,
    "flags": [
     "3Q 复核：当年口径 40.9–44.4k（−2.6%~+5.7%），值不变；E0_cons 30,000 已低于累计实际年化，语义待改",
     "P<V_M下沿参考·复核结构事实(非买入线)"
    ],
    "stale": false,
    "asof": "2026-12-23",
-   "quote_src": "last_trade"
+   "quote_src": "bar"
   },
   {
    "id": "WDC",
@@ -507,7 +479,7 @@
    "archetype": "B",
    "currency": "USD",
    "ticker": "WDC",
-   "P": 351.5,
+   "P": 362.62,
    "model": "cyclical",
    "e0_asof": "2026-10-30",
    "e0_note": "FQ1 复核：(上季实际+下季指引)×2 = 20.88（+14.3%），值不变；锚点敏感，阈值 E0≈19.64",
@@ -521,15 +493,15 @@
      "V_M": 153.76,
      "V_S": 367.87,
      "V_stress": 222.79,
-     "p_vc": 4.58,
-     "p_vm": 2.29,
-     "p_vs": 0.96,
+     "p_vc": 4.72,
+     "p_vm": 2.36,
+     "p_vs": 0.99,
      "implied": "无界(市场把峰值当近永续)",
      "band": "in_range",
      "band_label": "区间内（看持久性）",
      "a2": "中性观察",
      "p_below_vm": false,
-     "boundary": false
+     "boundary": true
     },
     {
      "view": "保守口径",
@@ -540,9 +512,9 @@
      "V_M": 123.76,
      "V_S": 286.93,
      "V_stress": 173.77,
-     "p_vc": 5.42,
-     "p_vm": 2.84,
-     "p_vs": 1.23,
+     "p_vc": 5.59,
+     "p_vm": 2.93,
+     "p_vs": 1.26,
      "implied": "无界(市场把峰值当近永续)",
      "band": "over",
      "band_label": "高估区",
@@ -551,13 +523,12 @@
      "boundary": false
     }
    ],
-   "e0_age_days": 54,
+   "e0_age_days": 55,
    "flags": [
-    "行情滞后·行情源返回较早交易日 2026-12-21，保留已保存的 2026-12-22 收盘",
     "FQ1 复核：(上季实际+下季指引)×2 = 20.88（+14.3%），值不变；锚点敏感，阈值 E0≈19.64"
    ],
-   "stale": true,
-   "asof": "2026-12-22",
+   "stale": false,
+   "asof": "2026-12-23",
    "quote_src": "last_trade"
   },
   {
@@ -566,7 +537,7 @@
    "archetype": "B",
    "currency": "USD",
    "ticker": "STX",
-   "P": 588.95,
+   "P": 606.11,
    "model": "cyclical",
    "e0_asof": "2026-10-30",
    "e0_note": "FQ1 复核改值 27.39→33.76（v1.3 §29）；锚点敏感，阈值 E0≈34.79",
@@ -580,9 +551,9 @@
      "V_M": 272.84,
      "V_S": 679.77,
      "V_stress": 411.68,
-     "p_vc": 4.63,
-     "p_vm": 2.16,
-     "p_vs": 0.87,
+     "p_vc": 4.76,
+     "p_vm": 2.22,
+     "p_vs": 0.89,
      "implied": "无界(市场把峰值当近永续)",
      "band": "in_range",
      "band_label": "区间内（看持久性）",
@@ -599,9 +570,9 @@
      "V_M": 137.17,
      "V_S": 313.71,
      "V_stress": 189.99,
-     "p_vc": 8.03,
-     "p_vm": 4.29,
-     "p_vs": 1.88,
+     "p_vc": 8.27,
+     "p_vm": 4.42,
+     "p_vs": 1.93,
      "implied": "无界(市场把峰值当近永续)",
      "band": "over",
      "band_label": "高估区",
@@ -610,13 +581,12 @@
      "boundary": false
     }
    ],
-   "e0_age_days": 54,
+   "e0_age_days": 55,
    "flags": [
-    "行情滞后·行情源返回较早交易日 2026-12-21，保留已保存的 2026-12-22 收盘",
     "FQ1 复核改值 27.39→33.76（v1.3 §29）；锚点敏感，阈值 E0≈34.79"
    ],
-   "stale": true,
-   "asof": "2026-12-22",
+   "stale": false,
+   "asof": "2026-12-23",
    "quote_src": "last_trade"
   },
   {
@@ -669,7 +639,7 @@
      "boundary": false
     }
    ],
-   "e0_age_days": 54,
+   "e0_age_days": 55,
    "flags": [
     "三季报复核：剥离口径 22.67（−5.5%），值不变；库存收益仍无法拆分，毛利率超额法约 13 并列待定",
     "P<V_M下沿参考·复核结构事实(非买入线)"
@@ -713,7 +683,7 @@
      "boundary": false
     }
    ],
-   "e0_age_days": 54,
+   "e0_age_days": 55,
    "flags": [
     "三季报复核：1–3Q 扣非年化 2.60（+16.0%），值不变；回升条件未满足，一致口径约 3.19 并列"
    ],
@@ -756,7 +726,7 @@
      "boundary": false
     }
    ],
-   "e0_age_days": 54,
+   "e0_age_days": 55,
    "flags": [
     "三季报复核：2.29（−16.4%），值不变；热一致兑现缺口"
    ],
@@ -818,7 +788,7 @@
      "boundary": false
     }
    ],
-   "e0_age_days": 54,
+   "e0_age_days": 55,
    "flags": [
     "三季报改值 14.0→18.0（1–3Q 扣非×4/3）；锚点敏感，成长视角阈值 E0≈19.37"
    ],
@@ -880,7 +850,7 @@
      "boundary": false
     }
    ],
-   "e0_age_days": 54,
+   "e0_age_days": 55,
    "flags": [
     "三季报复核：塌缩视角 TTM 扣非 1.74（−3.3%），值不变；复苏视角改 2.19（作者 11-07），原 3.18 并列"
    ],
