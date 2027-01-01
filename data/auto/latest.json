@@ -1,5 +1,5 @@
 {
- "generated_utc": "2027-01-01 01:58 UTC",
+ "generated_utc": "2027-01-01 17:38 UTC",
  "degraded": [],
  "stale_tickers": [],
  "temperature": {
@@ -227,7 +227,7 @@
    "base_0601": 110.45
   },
   "sox": {
-   "value": 9339.9208984375,
+   "value": 9339.919921875,
    "asof": "2026-12-31",
    "quote_src": "bar",
    "chg_vs_0602": -0.3196
@@ -243,7 +243,7 @@
    "archetype": "A",
    "currency": "USD",
    "ticker": "MU",
-   "P": 680.03,
+   "P": 680.030029296875,
    "model": "cyclical",
    "e0_asof": "2026-10-01",
    "e0_note": "FQ4 复核：下季指引×4 = 152.6（+2.0%），值不变",
@@ -294,7 +294,7 @@
    ],
    "stale": false,
    "asof": "2026-12-31",
-   "quote_src": "last_trade"
+   "quote_src": "bar"
   },
   {
    "id": "SNDK",
@@ -302,7 +302,7 @@
    "archetype": "A",
    "currency": "USD",
    "ticker": "SNDK",
-   "P": 83.77,
+   "P": 83.7699966430664,
    "model": "cyclical",
    "e0_asof": "2026-10-30",
    "e0_note": "FQ1 复核：下季指引×4 = 224（+9.6%），值不变；11-20 起 1 拆 8，每股值已 ÷8 同步（拆股前 E0 204.47 / prior 180.0 / Em 5.0），判断不变；本条及 source 中的其他每股数字仍为拆股前口径",
@@ -353,7 +353,7 @@
    ],
    "stale": false,
    "asof": "2026-12-31",
-   "quote_src": "last_trade"
+   "quote_src": "bar"
   },
   {
    "id": "SKH",
@@ -479,7 +479,7 @@
    "archetype": "B",
    "currency": "USD",
    "ticker": "WDC",
-   "P": 346.05,
+   "P": 346.04998779296875,
    "model": "cyclical",
    "e0_asof": "2026-10-30",
    "e0_note": "FQ1 复核：(上季实际+下季指引)×2 = 20.88（+14.3%），值不变；锚点敏感，阈值 E0≈19.64",
@@ -529,7 +529,7 @@
    ],
    "stale": false,
    "asof": "2026-12-31",
-   "quote_src": "last_trade"
+   "quote_src": "bar"
   },
   {
    "id": "STX",
@@ -537,7 +537,7 @@
    "archetype": "B",
    "currency": "USD",
    "ticker": "STX",
-   "P": 599.93,
+   "P": 599.9299926757812,
    "model": "cyclical",
    "e0_asof": "2026-10-30",
    "e0_note": "FQ1 复核改值 27.39→33.76（v1.3 §29）；锚点敏感，阈值 E0≈34.79",
@@ -587,7 +587,7 @@
    ],
    "stale": false,
    "asof": "2026-12-31",
-   "quote_src": "last_trade"
+   "quote_src": "bar"
   },
   {
    "id": "JBL",
